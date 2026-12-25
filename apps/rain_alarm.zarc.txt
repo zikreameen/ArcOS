@@ -1,0 +1,23 @@
+# Sample .zarc app: Rain Alarm (reads ADC GPIO36; if < 2000 turns LED/Buzzer GPIO2 ON)
+loop:
+  PUSH 36
+  ADC_READ
+  PUSH 2000
+  LT
+  JZ dry
+  PUSH 2
+  PUSH 1
+  GPIO_SET
+  PUSH 1
+  LOG
+  JMP wait
+dry:
+  PUSH 2
+  PUSH 0
+  GPIO_SET
+  PUSH 0
+  LOG
+wait:
+  PUSH 1000
+  SLEEP_MS
+  JMP loop

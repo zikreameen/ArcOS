@@ -1,0 +1,107 @@
+/*
+ * Zikriyonium Arc - ESP32 RAM-resident image linker template.
+ * Run through the C preprocessor with IRAM_ORG/IRAM_LEN/DRAM_ORG/DRAM_LEN/STACK_SIZE.
+ * Code lives in IRAM, data in DRAM (SRAM2). Both images share this layout.
+ */
+ENTRY(_arc_entry)
+MEMORY
+{
+    iram (RX) : ORIGIN = IRAM_ORG, LENGTH = IRAM_LEN
+    dram (RW) : ORIGIN = DRAM_ORG, LENGTH = DRAM_LEN
+#ifdef IROM_ORG
+    irom (RX) : ORIGIN = IROM_ORG, LENGTH = IROM_LEN       /* flash-mapped code (execute in place) */
+    drom (R)  : ORIGIN = DROM_ORG, LENGTH = DROM_LEN       /* flash-mapped read-only data */
+#endif
+}
+/*
+ * Explicit program headers: one PT_LOAD per memory kind and none that includes the ELF header, so
+ * the image builder sees exactly the section contents (its flash layout depends on it).
+ */
+PHDRS
+{
+    iram_seg PT_LOAD FLAGS(5);
+    dram_seg PT_LOAD FLAGS(6);
+#ifdef IROM_ORG
+    irom_seg PT_LOAD FLAGS(5);
+    drom_seg PT_LOAD FLAGS(4);
+#endif
+}
+SECTIONS
+{
+#ifdef IROM_ORG
+    /*
+     * Flash-resident parts of the image: services, drivers, crypto, self-tests. They are the first
+     * segments of the signed image, which starts 192 bytes (the header) into a 64 KiB flash page, so
+     * their virtual addresses carry the same page offset (the image builder checks this). Anything
+     * that runs in interrupt context or while the flash chip is busy (arch, irq, tick, scheduler,
+     * heap, flash/cache control) stays in IRAM/DRAM. (Patterns use [/]* because a plain slash-star would
+     * start a comment for the C preprocessor that expands this template.)
+     */
+    .flash.text (IROM_ORG + 0xC0) :
+    {
+        _flash_text_start = .;
+        *kernel/sensors[/]*.o(.literal .literal.* .text .text.*)
+        *kernel/security[/]*.o(.literal .literal.* .text .text.*)
+        *kernel/net[/]*.o(.literal .literal.* .text .text.*)
+        *kernel/storage[/]*.o(.literal .literal.* .text .text.*)
+        *kernel/weather[/]*.o(.literal .literal.* .text .text.*)
+        *kernel/init/selftest*.o(.literal .literal.* .text .text.*)
+        *kernel/init/config.o(.literal .literal.* .text .text.*)
+        *third_party[/]*.o(.literal .literal.* .text .text.*)
+        . = ALIGN(4);
+        _flash_text_end = .;
+    } > irom :irom_seg
+    .flash.rodata (DROM_ORG + ((0xC0 + SIZEOF(.flash.text)) & 0xFFFF)) :
+    {
+        *kernel/sensors[/]*.o(.rodata .rodata.* .srodata .srodata.*)
+        *kernel/security[/]*.o(.rodata .rodata.* .srodata .srodata.*)
+        *kernel/net[/]*.o(.rodata .rodata.* .srodata .srodata.*)
+        *kernel/storage[/]*.o(.rodata .rodata.* .srodata .srodata.*)
+        *kernel/weather[/]*.o(.rodata .rodata.* .srodata .srodata.*)
+        *kernel/init/selftest*.o(.rodata .rodata.* .srodata .srodata.*)
+        *kernel/init/config.o(.rodata .rodata.* .srodata .srodata.*)
+        *third_party[/]*.o(.rodata .rodata.* .srodata .srodata.*)
+        . = ALIGN(4);
+    } > drom :drom_seg
+#endif
+    .vectors : ALIGN(0x400)
+    {
+        _vecbase = .;
+        KEEP(*(.vectors))
+        _vecbase_end = .;
+    } > iram :iram_seg
+    ASSERT((_vecbase & 0x3FF) == 0, "VECBASE must be 1 KiB aligned")
+    ASSERT((_vecbase_end - _vecbase) <= 0x400, "vector table exceeds 1 KiB")
+    .text : ALIGN(4)
+    {
+        *(.literal .literal.* .text .text.*)
+        . = ALIGN(4);
+    } > iram :iram_seg
+    .rodata : ALIGN(4)
+    {
+        *(.rodata .rodata.* .srodata .srodata.*)
+        . = ALIGN(4);
+    } > dram :dram_seg
+    .data : ALIGN(4)
+    {
+        *(.data .data.* .sdata .sdata.*)
+        . = ALIGN(4);
+    } > dram :dram_seg
+    .bss (NOLOAD) : ALIGN(16)
+    {
+        _bss_start = .;
+        *(.bss .bss.* .sbss .sbss.* COMMON)
+        . = ALIGN(16);
+        _bss_end = .;
+    } > dram :dram_seg
+    .stack (NOLOAD) : ALIGN(16)
+    {
+        _arc_stack_bottom = .;
+        . += STACK_SIZE;
+        _arc_stack_top = .;
+    } > dram :dram_seg
+    /* Kernel heap: all remaining DRAM above the stack. */
+    _arc_heap_start = _arc_stack_top;
+    _arc_heap_end = ORIGIN(dram) + LENGTH(dram);
+    /DISCARD/ : { *(.comment) *(.note*) *(.xtensa.info) }
+}
