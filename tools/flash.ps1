@@ -1,5 +1,5 @@
 <#
- Flash Zikriyonium Arc to an ESP32 over USB (Windows PowerShell).
+ Flash ZarkOS to an ESP32 over USB (Windows PowerShell).
  Usage:  .\tools\flash.ps1 -Port COM5 [-Dir build\wroom32_devkit] [-Monitor]
  Writes the boot stage at 0x1000 and the signed kernel image at 0x10000.
  Requires: Python 3 and `pip install esptool pyserial`.

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Package a Zikriyonium Arc build into a release folder + zip anyone can flash.
+Package a ZarkOS build into a release folder + zip anyone can flash.
 
   python3 tools/arc_release.py --version 0.1.0 --chip esp32 \
       --boot build/wroom32_devkit/boot/arc_boot.bin \
       --kernel build/wroom32_devkit/kernel/arc_kernel.arcimg \
       --flash-script tools/flash.ps1 --out dist
 
-Output: dist/zikriyonium-arc-<version>-<chip>/{boot,kernel,flash.ps1,flash.sh,manifest.json,
-SHA256SUMS,README.txt} and dist/zikriyonium-arc-<version>-<chip>.zip. Set SOURCE_DATE_EPOCH for
+Output: dist/zarkos-<version>-<chip>/{boot,kernel,flash.ps1,flash.sh,manifest.json,
+SHA256SUMS,README.txt} and dist/zarkos-<version>-<chip>.zip. Set SOURCE_DATE_EPOCH for
 byte-identical re-packaging.
 """
 import argparse
@@ -25,7 +25,7 @@ KERNEL_OFFSET = 0x10000
 IMAGE_MAGIC = b"ARCK"
 
 FLASH_SH = """#!/usr/bin/env bash
-# Flash Zikriyonium Arc {version} ({chip}). Usage: ./flash.sh /dev/ttyUSB0 [--monitor]
+# Flash ZarkOS {version} ({chip}). Usage: ./flash.sh /dev/ttyUSB0 [--monitor]
 set -euo pipefail
 PORT="${{1:?usage: ./flash.sh <serial-port>}}"
 cd "$(dirname "$0")"
@@ -34,7 +34,7 @@ python3 -m esptool --chip {chip} --port "$PORT" --baud 460800 write_flash \\
 echo "Done. Open a serial monitor at 115200 baud to see the boot log."
 """
 
-README = """Zikriyonium Arc {version} for {chip}
+README = """ZarkOS {version} for {chip}
 ===================================
 Contents
   boot/arc_boot.bin          boot stage  (flash at 0x{boot_off:x})
@@ -99,7 +99,7 @@ def main():
         sys.exit("error: --version may only contain letters, digits and . - + _")
 
     epoch = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
-    name = f"zikriyonium-arc-{a.version}-{a.chip}"
+    name = f"zarkos-{a.version}-{a.chip}"
     root = os.path.join(a.out, name)
     if os.path.exists(root):
         shutil.rmtree(root)
@@ -121,7 +121,7 @@ def main():
         p = os.path.join(root, rel)
         files[rel] = {"size": os.path.getsize(p), "sha256": sha256(p)}
     manifest = {
-        "name": "Zikriyonium Arc",
+        "name": "ZarkOS",
         "version": a.version,
         "chip": a.chip,
         "built_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(epoch)),

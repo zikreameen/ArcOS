@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a signed Zikriyonium Arc image (ARCK) from a linked ELF.
+"""Build a signed ZarkOS image (ARCK) from a linked ELF.
   arc_mkimage.py kernel.elf --key keys/arc_dev.key --version 1 -o arc_kernel.arcimg
 Layout and rules: see boot/image.h. Every PT_LOAD segment with file content becomes an
 image segment; sizes are padded to a multiple of 4. .bss is not stored (zeroed at entry).

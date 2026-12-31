@@ -87,6 +87,7 @@ uint32_t wx_engine_step(wx_engine_t *e, uint32_t now_s, const wx_raw_t *raw, wx_
         wx_hourly_t done = wx_acc_close(&e->acc);
         if (done.valid) {
             wx_hourly_push(&e->hourly, &done);
+            e->hourly_total++;
         }
         wx_acc_reset(&e->acc, hour);
     }

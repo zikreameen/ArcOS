@@ -1,5 +1,5 @@
 /*
- * Zikriyonium Arc - Xtensa vector table (LX6, ESP32) and fatal exception entry.
+ * ZarkOS - Xtensa vector table (LX6, ESP32) and fatal exception entry.
  *
  * Window overflow/underflow vectors are fully functional. Level-1 interrupts
  * (EXCCAUSE 4 on the User vector) are dispatched to C; every other exception

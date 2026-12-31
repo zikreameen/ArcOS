@@ -1,4 +1,4 @@
-# Zikriyonium Arc
+# ZarkOS
 
 Operating system for ZEAIPC AI/IoT devices. Stage: ESP32 (WROOM-32) two-stage
 secure load, verified in QEMU.

@@ -4,6 +4,7 @@
  */
 #include <arc/arch/cpu.h>
 #include <arc/config.h>
+#include <arc/flog.h>
 #include <arc/gpio.h>
 #include <arc/klog.h>
 #include <arc/kv.h>
@@ -11,6 +12,7 @@
 #include <arc/lib/string.h>
 #include <arc/lock.h>
 #include <arc/security.h>
+#include <arc/soc/flash_region.h>
 #include <arc/sensor.h>
 #include <arc/station.h>
 #include <arc/sync.h>
@@ -23,10 +25,23 @@
 #define WX_CFG_KEY   "wx.cfg"
 #define WX_TASK_PRIO 12u
 #define WX_TASK_STACK 4096u
+#ifndef ARC_WX_LOG_FLASH_BASE
+#define ARC_WX_LOG_FLASH_BASE 0x300000u              /* 256 KiB: above the kernel and the app store, below the config store */
+#endif
+#ifndef ARC_FLASH_SIZE
+#define ARC_FLASH_SIZE 0x400000u
+#endif
+#define WX_LOG_SECTORS 64u
 
 static wx_engine_t g_eng;
 static arc_mutex_t g_mu;
 static arc_timer_t g_ind_timer;
+static arc_mutex_t g_logmu;
+static arc_flash_region_t g_logreg;
+static arc_flash_dev_t g_logdev;
+static arc_flog_t g_flog;
+static bool g_log_ok;
+static uint32_t g_logged_hourly;
 static bool g_ready;
 static bool g_started;
 static volatile wx_level_t g_level;
@@ -113,6 +128,28 @@ arc_status_t arc_wx_init(void)
     }
     wx_engine_init(&g_eng, &cfg);
     publish_cfg();
+    (void)arc_mutex_init(&g_logmu);
+    if (arc_flash_region_init(&g_logreg, &g_logdev, ARC_WX_LOG_FLASH_BASE, WX_LOG_SECTORS, ARC_FLASH_SIZE) == ARC_OK &&
+        arc_flog_mount(&g_flog, &g_logdev, WX_REC_SIZE) == ARC_OK) {
+        arc_flog_iter_t it;
+        uint8_t rec[WX_REC_SIZE];
+        uint32_t seq;
+        uint32_t restored = 0u;
+        g_log_ok = true;
+        arc_flog_iter_begin(&g_flog, &it, 0u);
+        while (arc_flog_iter_next(&it, rec, &seq) == ARC_OK) {
+            wx_hourly_t h;
+            bool synced;
+            if (wx_rec_unpack_hourly(rec, &h, &synced)) {
+                wx_hourly_push(&g_eng.hourly, &h);              /* the ring keeps the newest 24 hours */
+                restored++;
+            }
+        }
+        ARC_LOGI(TAG, "log: %u records on flash (newest #%u), %u hourly summaries restored", (unsigned)(g_flog.last_seq - arc_flog_first_seq(&g_flog) + (g_flog.last_seq != 0u ? 1u : 0u)),
+                 (unsigned)g_flog.last_seq, (unsigned)restored);
+    } else {
+        ARC_LOGW(TAG, "flash log unavailable: summaries and alerts will not be kept across restarts");
+    }
     g_ready = true;
     ARC_LOGI(TAG, "station '%s' ready (mode %s)", g_eng.cfg.name, mode_name(g_eng.cfg.mode));
     return ARC_OK;
@@ -176,9 +213,34 @@ static void wx_task(void *arg)
             uint32_t n = wx_engine_step(&g_eng, (uint32_t)(now / 1000u), &raw, ev, 16u);
             g_level = wx_alerts_max_level(&g_eng.alerts);
             next_ms = now + (uint64_t)g_eng.cfg.sample_s * 1000u;
+            uint32_t epoch_base = g_eng.epoch_valid ? g_eng.epoch_base_s : 0u;
+            bool synced = g_eng.epoch_valid;
+            wx_hourly_t fresh[WX_HOURLY_KEEP];
+            uint32_t nfresh = 0u;
+            while (g_logged_hourly < g_eng.hourly_total && nfresh < WX_HOURLY_KEEP) {     /* hours that closed since the last pass */
+                uint32_t back = g_eng.hourly_total - g_logged_hourly - 1u;
+                const wx_hourly_t *h = wx_hourly_get(&g_eng.hourly, back);
+                if (h != NULL) {
+                    fresh[nfresh++] = *h;
+                }
+                g_logged_hourly++;
+            }
             (void)arc_mutex_unlock(&g_mu);
             for (uint32_t i = 0u; i < n; i++) {
                 log_event(&ev[i]);
+            }
+            if (g_log_ok) {
+                uint8_t rec[WX_REC_SIZE];
+                (void)arc_mutex_lock(&g_logmu, ARC_WAIT_FOREVER);
+                for (uint32_t i = 0u; i < nfresh; i++) {
+                    wx_rec_pack_hourly(rec, &fresh[i], synced);
+                    (void)arc_flog_append(&g_flog, rec);
+                }
+                for (uint32_t i = 0u; i < n; i++) {
+                    wx_rec_pack_alert(rec, &ev[i], (epoch_base != 0u) ? epoch_base + ev[i].time_s : 0u);
+                    (void)arc_flog_append(&g_flog, rec);
+                }
+                (void)arc_mutex_unlock(&g_logmu);
             }
         }
         arc_wdt_feed(wd);
@@ -303,6 +365,40 @@ static void history(char *reply, size_t cap)
     }
 }
 
+static void show_log(uint32_t want, char *reply, size_t cap)
+{
+    if (!g_log_ok) {
+        (void)arc_snprintf(reply, cap, "WX-ERR no-log");
+        return;
+    }
+    (void)arc_mutex_lock(&g_logmu, ARC_WAIT_FOREVER);
+    uint32_t last = g_flog.last_seq;
+    uint32_t first = arc_flog_first_seq(&g_flog);
+    size_t n = (size_t)arc_snprintf(reply, cap, "WX-OK log=%u newest=%u", (unsigned)(last != 0u ? last - first + 1u : 0u), (unsigned)last);
+    if (last != 0u) {
+        arc_flog_iter_t it;
+        uint8_t rec[WX_REC_SIZE];
+        uint32_t seq;
+        arc_flog_iter_begin(&g_flog, &it, (last + 1u > want) ? last + 1u - want : 1u);
+        while (arc_flog_iter_next(&it, rec, &seq) == ARC_OK && n + 1u < cap) {
+            wx_hourly_t h;
+            wx_event_t e;
+            bool synced;
+            uint32_t unix_s;
+            char a[12], b[12], c[12], d[12];
+            if (wx_rec_unpack_hourly(rec, &h, &synced)) {
+                fm(a, sizeof(a), h.t_min, true); fm(b, sizeof(b), h.t_avg, true); fm(c, sizeof(c), h.t_max, true); fm(d, sizeof(d), h.p_avg, true);
+                n += (size_t)arc_snprintf(reply + n, cap - n, " #%u:hour=%u,t=%s/%s/%s,p=%s", (unsigned)seq, (unsigned)h.hour, a, b, c, d);
+            } else if (wx_rec_unpack_alert(rec, &e, &unix_s)) {
+                fm(a, sizeof(a), e.value, true);
+                n += (size_t)arc_snprintf(reply + n, cap - n, " #%u:alert=%s,%s,%s,v=%s,at=%u", (unsigned)seq, wx_alert_name(e.id), wx_level_name(e.level),
+                                          wx_event_name(e.type), a, (unsigned)(unix_s != 0u ? unix_s : e.time_s));
+            }
+        }
+    }
+    (void)arc_mutex_unlock(&g_logmu);
+}
+
 static bool parse_u32(const char *s, uint32_t *out)
 {
     uint64_t v = 0u;
@@ -386,6 +482,13 @@ void arc_wx_handle_line(const char *line, char *reply, size_t cap)
         show_cfg(reply, cap);
     } else if (strcmp(cmd, "HIST") == 0) {
         history(reply, cap);
+    } else if (strcmp(cmd, "LOG") == 0) {
+        uint32_t want = 3u;
+        if (arg1 != NULL && (!parse_u32(arg1, &want) || want == 0u || want > 5u)) {
+            (void)arc_snprintf(reply, cap, "WX-ERR bad-number");
+        } else {
+            show_log(want, reply, cap);
+        }
     } else if (strcmp(cmd, "SET") == 0 || strcmp(cmd, "MODE") == 0) {
         const char *key = (cmd[0] == 'M') ? "mode" : arg1;
         const char *val = (cmd[0] == 'M') ? arg1 : arg2;

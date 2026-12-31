@@ -1,4 +1,4 @@
-# Weather station (QAWFC) - a permanent part of Zikriyonium Arc
+# Weather station (QAWFC) - a permanent part of ZarkOS
 
 The station is not an add-on: it starts with the OS whenever sensing is allowed (see Z-Lock), runs under the watchdog,
 keeps its configuration in the flash store, and obeys the lock state of the board.

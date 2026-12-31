@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QEMU boot, secure-load and kernel tests for Zikriyonium Arc (ESP32).
+"""QEMU boot, secure-load and kernel tests for ZarkOS (ESP32).
 
 Each run streams QEMU's console and stops it as soon as the expected text (or a halt) appears,
 so a passing test takes seconds instead of waiting for a timeout.
@@ -152,7 +152,7 @@ def zlock_flow():
         with open(flash, "wb") as f:                       # a full 4 MiB chip, like the real module: the config store lives at its end
             f.write(data + b"\xff" * (4 * 1024 * 1024 - len(data)))
         s = Session(flash)
-        UP = "Zikriyonium Arc kernel online"
+        UP = "ZarkOS kernel online"
 
         def need(cond, what):
             if not cond:
@@ -217,7 +217,7 @@ def wx_flow():
         with open(flash, "wb") as f:
             f.write(data + b"\xff" * (4 * 1024 * 1024 - len(data)))
         s = Session(flash)
-        UP = "Zikriyonium Arc kernel online"
+        UP = "ZarkOS kernel online"
 
         def need(cond, what):
             if not cond:
@@ -256,6 +256,10 @@ def wx_flow():
             need((ask("WX TIME 1767225600", "WX-") or "").startswith("WX-OK clock=1767225600"), "clock not set")
             need((ask("WX TIME 12", "WX-") or "") == "WX-ERR bad-time", "implausible time accepted")
             need("clock=set" in (ask("WX STATUS", "WX-OK id=") or ""), "clock state not shown")
+            lg = ask("WX LOG 5", "WX-OK log=") or ""
+            m = re.search(r"newest=(\d+)", lg)
+            need(m is not None and int(m.group(1)) >= 4 and "alert=" in lg, f"alerts were not written to the flash log: {lg}")
+            seq_before = int(m.group(1)) if m else 0
 
             need((ask("WX SET name Reoti Tower", "WX-") or "").startswith("WX-OK"), "name not accepted")
             need((ask("WX SET village Reoti", "WX-") or "").startswith("WX-OK"), "village not accepted")
@@ -274,6 +278,9 @@ def wx_flow():
             need(s.expect(UP) is not None, "board did not restart")
             st = ask("WX STATUS", "WX-OK id=") or ""
             need("id=REOTI-01" in st and "name=Reoti Tower" in st and "mode=night" in st, f"configuration did not survive the restart: {st}")
+            lg = ask("WX LOG 2", "WX-OK log=") or ""
+            m = re.search(r"newest=(\d+)", lg)
+            need(m is not None and int(m.group(1)) >= seq_before and "alert=" in lg, f"the flash log did not survive the restart: {lg}")
 
             s.send(admin("lock", "--tower", "REOTI-01", "--unlock-key", "wx-secret-123", "--counter", "3002"))
             need(s.expect("state locked") is not None, "board did not lock")
@@ -297,7 +304,7 @@ def main():
     flash = os.path.join(good, "flash.bin")
 
     ok &= check("boot+verify+kernel", run_qemu(flash, KERNEL_UP),
-                present=["boot stage", "kernel v1 verified", "Zikriyonium Arc", "chip     : ESP32",
+                present=["boot stage", "kernel v1 verified", "ZarkOS", "chip     : ESP32",
                          "windows: PASS", "spill: PASS", "libs: PASS", "tick: PASS",
                          "irq+windows stress: PASS", "heap: PASS",
                          "sched ping-pong: PASS", "sched preemption: PASS",

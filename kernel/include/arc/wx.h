@@ -202,11 +202,22 @@ typedef struct {
     bool started, epoch_valid;
     uint32_t epoch_base_s;                  /* unix time at uptime 0, once the clock is set */
     uint32_t steps;
+    uint32_t hourly_total;                  /* hourly records produced so far (a logger compares against its own count) */
 } wx_engine_t;
 
 void wx_engine_init(wx_engine_t *e, const wx_cfg_t *cfg);
 void wx_engine_set_epoch(wx_engine_t *e, uint32_t now_s, uint32_t unix_s);
 /* One evaluation. Returns the number of alert events written. */
 uint32_t wx_engine_step(wx_engine_t *e, uint32_t now_s, const wx_raw_t *raw, wx_event_t *events, uint32_t max_events);
+
+/* ---- log records (wx_rec.c): fixed 44-byte records for the flash log ---- */
+#define WX_REC_SIZE 44u
+#define WX_REC_HOURLY 1u
+#define WX_REC_ALERT  2u
+void wx_rec_pack_hourly(uint8_t out[WX_REC_SIZE], const wx_hourly_t *h, bool clock_synced);
+bool wx_rec_unpack_hourly(const uint8_t in[WX_REC_SIZE], wx_hourly_t *h, bool *clock_synced);
+void wx_rec_pack_alert(uint8_t out[WX_REC_SIZE], const wx_event_t *ev, uint32_t unix_s);   /* unix_s 0 = clock not set */
+bool wx_rec_unpack_alert(const uint8_t in[WX_REC_SIZE], wx_event_t *ev, uint32_t *unix_s);
+uint8_t wx_rec_type(const uint8_t in[WX_REC_SIZE]);
 
 #endif /* ARC_WX_H */

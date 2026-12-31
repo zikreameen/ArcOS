@@ -125,7 +125,7 @@ void arc_kernel_entry(void)
 void arc_kernel_main(void)
 {
     uint32_t seconds = 0u;
-    ARC_LOGI("kernel", "Zikriyonium Arc kernel online (preemptive scheduler, %u priorities)",
+    ARC_LOGI("kernel", "ZarkOS kernel online (preemptive scheduler, %u priorities)",
              (unsigned)ARC_PRIO_LEVELS);
     ARC_LOGI("kernel", "idle");
     for (;;) {

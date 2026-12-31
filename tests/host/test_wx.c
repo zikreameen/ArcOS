@@ -392,8 +392,31 @@ static void test_engine(void)
     CHECK(e.in.slp > 1011000 && e.in.slp < 1015000, "station pressure reduced to sea level");
 }
 
+static void test_records(void)
+{
+    uint8_t buf[WX_REC_SIZE];
+    wx_hourly_t h = { .valid = true, .hour = 4242, .t_min = -5000, .t_max = 31000, .t_avg = 12345, .rh_avg = 55500, .p_avg = 1013250,
+                      .soil_avg = 41000, .batt_avg = 87000, .samples = 359, .rain_samples = 120 }, g;
+    wx_event_t e = { WX_AL_FROST, WX_LVL_SEVERE, WX_EV_ESCALATE, -1500, 123456 }, f;
+    bool synced = false;
+    uint32_t unix_s = 0;
+
+    wx_rec_pack_hourly(buf, &h, true);
+    CHECK(wx_rec_type(buf) == WX_REC_HOURLY && wx_rec_unpack_hourly(buf, &g, &synced) && synced && g.hour == 4242 && g.t_min == -5000 && g.t_avg == 12345 &&
+          g.t_max == 31000 && g.rh_avg == 55500 && g.p_avg == 1013250 && g.soil_avg == 41000 && g.batt_avg == 87000 && g.samples == 359 && g.rain_samples == 120, "hourly record round trip");
+    CHECK(!wx_rec_unpack_alert(buf, &f, &unix_s), "an hourly record is not an alert");
+    wx_rec_pack_alert(buf, &e, 1767225600u);
+    CHECK(wx_rec_type(buf) == WX_REC_ALERT && wx_rec_unpack_alert(buf, &f, &unix_s) && f.id == WX_AL_FROST && f.level == WX_LVL_SEVERE && f.type == WX_EV_ESCALATE &&
+          f.value == -1500 && f.time_s == 123456 && unix_s == 1767225600u, "alert record round trip");
+    buf[2] = 99;
+    CHECK(!wx_rec_unpack_alert(buf, &f, &unix_s), "an alert record with an impossible id is refused");
+    memset(buf, 0, sizeof(buf));
+    CHECK(!wx_rec_unpack_hourly(buf, &g, &synced), "an empty record is neither");
+}
+
 int main(void)
 {
+    test_records();
     test_trend();
     test_aggregation();
     test_forecast();

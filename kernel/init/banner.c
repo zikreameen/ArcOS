@@ -14,12 +14,12 @@ void arc_kernel_print_banner(void)
     arc_kprintf("\n");
     arc_kprintf("  +------------------------------------------+\n");
     arc_kprintf("  |   ZZZZZZ                                 |\n");
-    arc_kprintf("  |      ZZ     Z I K R I Y O N I U M        |\n");
-    arc_kprintf("  |     ZZ                 A  R  C           |\n");
-    arc_kprintf("  |    ZZ                                    |\n");
-    arc_kprintf("  |   ZZZZZZ    (c) ZEAIPC                   |\n");
+    arc_kprintf("  |      ZZ          Z A R K  O S            |\n");
+    arc_kprintf("  |     ZZ                                   |\n");
+    arc_kprintf("  |    ZZ        Embedded RTOS & VM          |\n");
+    arc_kprintf("  |   ZZZZZZ         (c) ZEAIPC              |\n");
     arc_kprintf("  +------------------------------------------+\n");
-    arc_kprintf("  Zikriyonium Arc %s (build %s)\n\n", ARC_VERSION_STRING, ARC_BUILD_ID);
+    arc_kprintf("  ZarkOS %s (build %s)\n\n", ARC_VERSION_STRING, ARC_BUILD_ID);
 }
 void arc_kernel_print_platform(void)
 {

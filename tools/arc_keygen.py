@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ed25519 signing-key management for Zikriyonium Arc images.
+"""Ed25519 signing-key management for ZarkOS images.
   arc_keygen.py gen    --out keys/arc_dev          creates arc_dev.key (secret) + arc_dev.pub
   arc_keygen.py header --pub keys/arc_dev.pub --out build/generated/arc_pubkey.h
 The .key file holds the 32-byte Ed25519 seed as hex. Keep it out of version control;

@@ -1,5 +1,5 @@
 /*
- * Zikriyonium Arc - Xtensa reset/entry code.
+ * ZarkOS - Xtensa reset/entry code.
  * Entered by the ROM bootloader on the PRO CPU. Establishes a known CPU
  * state (PS, window registers, VECBASE, stack), clears .bss and calls C.
  */

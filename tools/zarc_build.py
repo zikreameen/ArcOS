@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile a .zarc.txt script into a runnable .zarc app file for Zikriyonium Arc.
+"""Compile a .zarc.txt script into a runnable .zarc app file for ZarkOS.
 
   python3 tools/zarc_build.py apps/rain_alarm.zarc.txt --name rain_alarm -o rain_alarm.zarc
 """

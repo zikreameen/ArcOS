@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Z-Lock administration tool for Zikriyonium Arc boards.
+Z-Lock administration tool for ZarkOS boards.
 
   zarc_admin.py gen-key --out keys/zarc_admin            admin key pair (asks for a passphrase)
   zarc_admin.py lock    --board ARC-ESP32-AABBCCDDEEFF --port COM4
@@ -165,7 +165,7 @@ def send_line(ser, line: str, wait: float = 6.0) -> str:
         for ln in buf.decode(errors="replace").splitlines():
             if ln.startswith("ZLK-"):
                 return ln
-    sys.exit("error: no reply from the board (is it running Zikriyonium Arc with Z-Lock?)")
+    sys.exit("error: no reply from the board (is it running ZarkOS with Z-Lock?)")
 
 
 def emit(a, hexcmd: str):

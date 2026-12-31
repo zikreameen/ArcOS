@@ -20,7 +20,7 @@ void arc_boot_main(void)
     arc_image_info_t info;
     arc_soc_early_init();
     arc_board_early_init();
-    ARC_LOGI("boot", "Zikriyonium Arc boot stage %s (build %s)", ARC_VERSION_STRING, ARC_BUILD_ID);
+    ARC_LOGI("boot", "ZarkOS boot stage %s (build %s)", ARC_VERSION_STRING, ARC_BUILD_ID);
     ARC_LOGI("boot", "chip %s, trust key id %02x%02x%02x%02x", arc_soc_chip_name(), k_pubkey[0],
              k_pubkey[1], k_pubkey[2], k_pubkey[3]);
     arc_image_status_t st = arc_image_load(ARC_KERNEL_FLASH_OFFSET, k_pubkey,

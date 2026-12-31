@@ -1,4 +1,4 @@
-# Zikriyonium Arc - top level build
+# ZarkOS - top level build
 # Two images: the boot stage (flash 0x1000) and the signed kernel image (flash 0x10000).
 # Usage: make [BOARD=wroom32_devkit] [CROSS=xtensa-esp32-elf-] [V=1]
 #        all | flash-image | run-qemu | test | size | clean | keys
@@ -39,8 +39,8 @@ KERNEL_SRCS := kernel/init/main.c kernel/init/banner.c kernel/init/selftest.c \
                kernel/storage/kv.c kernel/net/at.c kernel/net/modem.c kernel/sensors/adc_sensor.c kernel/init/config.c kernel/net/at_uart.c \
                kernel/security/lock.c kernel/security/admin_proto.c kernel/security/security.c \
                kernel/weather/wx_fx.c kernel/weather/wx_calc.c kernel/weather/wx_hist.c kernel/weather/wx_forecast.c \
-               kernel/weather/wx_alert.c kernel/weather/wx_ind.c kernel/weather/wx_cfg.c kernel/weather/wx_engine.c \
-               kernel/weather/wx_station.c kernel/sensors/simval.c kernel/app/zarc_vm.c kernel/app/zarc_loader.c \
+               kernel/weather/wx_alert.c kernel/weather/wx_ind.c kernel/weather/wx_cfg.c kernel/weather/wx_engine.c kernel/weather/wx_rec.c \
+               kernel/weather/wx_station.c kernel/weather/wx_rec.c kernel/sensors/simval.c kernel/storage/flog.c kernel/app/zarc_vm.c kernel/app/zarc_loader.c \
                $(GEN)/sensors_cfg.c
 SHARED_SRCS := kernel/log/console.c kernel/log/klog.c kernel/panic/panic.c \
                lib/string.c lib/printf.c $(ARCH_SRCS) $(SOC_SRCS) $(BOARD_SRCS)
@@ -182,6 +182,10 @@ test-host:
 	  tests/host/test_zarc.c kernel/app/zarc_vm.c lib/string.c \
 	  -o build/host/test_zarc
 	build/host/test_zarc
+	$(HOSTCC) -std=c17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+	  -fno-sanitize-recover=undefined -Itests/host/shim -Ikernel/include -Ilib/include tests/host/test_flog.c \
+	  kernel/storage/flog.c lib/string.c -o build/host/test_flog
+	build/host/test_flog
 
 test-qemu:
 	$(PYTHON) tests/qemu/test_boot.py

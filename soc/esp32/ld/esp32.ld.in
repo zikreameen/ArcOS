@@ -1,5 +1,5 @@
 /*
- * Zikriyonium Arc - ESP32 RAM-resident image linker template.
+ * ZarkOS - ESP32 RAM-resident image linker template.
  * Run through the C preprocessor with IRAM_ORG/IRAM_LEN/DRAM_ORG/DRAM_LEN/STACK_SIZE.
  * Code lives in IRAM, data in DRAM (SRAM2). Both images share this layout.
  */

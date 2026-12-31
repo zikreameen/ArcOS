@@ -1,7 +1,7 @@
 #ifndef ARC_BOOT_IMAGE_H
 #define ARC_BOOT_IMAGE_H
 /*
- * Zikriyonium Arc signed image ("ARCK").
+ * ZarkOS signed image ("ARCK").
  *
  *   [ header 192 B ][ payload: segment 0 data | segment 1 data | ... ]
  *

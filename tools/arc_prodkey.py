@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate an offline, passphrase-protected Ed25519 production signing key for Zikriyonium Arc.
+"""Generate an offline, passphrase-protected Ed25519 production signing key for ZarkOS.
 
   python3 tools/arc_prodkey.py gen --key-out ~/arc-prod-keys/arc_prod.key.enc --pub-out keys/arc_prod.pub
 

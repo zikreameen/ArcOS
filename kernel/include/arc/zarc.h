@@ -4,7 +4,7 @@
 #include <arc/types.h>
 
 /*
- * ZARC (.zarc) — Sandboxed App Container & Bytecode VM for Zikriyonium Arc.
+ * ZARC (.zarc) — Sandboxed App Container & Bytecode VM for ZarkOS.
  * Allows third-party apps to be installed and run safely without native code or kernel rebuilds.
  */
 #define ARC_ZARC_MAGIC      0x4352415Au   /* "ZARC" little-endian */

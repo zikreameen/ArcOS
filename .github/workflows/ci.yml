@@ -1,4 +1,4 @@
-name: Zikriyonium Arc CI
+name: ZarkOS CI
 
 on:
   push:
@@ -77,7 +77,7 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: zikriyonium-arc-esp32-firmware
+          name: zarkos-esp32-firmware
           path: |
             build/wroom32_devkit/boot/arc_boot.bin
             build/wroom32_devkit/kernel/arc_kernel.arcimg
