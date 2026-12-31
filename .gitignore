@@ -8,7 +8,8 @@ build/
 .vscode/
 __pycache__/
 # signing keys and secrets must never be committed
-keys/
+keys/*
+!keys/*.pub
 *.key
 *.pem
 secrets/
