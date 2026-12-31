@@ -1,8 +1,8 @@
 /*
  * ESP32 ADC1, one-shot conversions through the RTC (SENS) controller. Register layout and the
  * programming sequence follow ESP-IDF's adc_ll.h / adc_oneshot_hal.c for this chip:
- * 12-bit output, data inversion on (the converter delivers inverted codes), 11 dB attenuation
- * (about 0..3.3 V), software-controlled channel select and start.
+ * 12-bit output, data inversion disabled (RAW_DATA_INV = 0: 0 = 0 V, 4095 = ~3.3 V on
+ * ESP32-D0WD-V3), 11 dB attenuation (about 0..3.3 V), software-controlled channel select and start.
  */
 #include <arc/adc.h>
 #include <arc/soc/regs.h>
@@ -53,7 +53,7 @@ static bool g_ready;
 static void adc_setup(void)
 {
     uint32_t v = arc_reg_read(SENS_READ_CTRL);
-    v |= READ_CTRL_DATA_INV;
+    v &= ~READ_CTRL_DATA_INV;                                        /* normal (non-inverted) codes: 0 = 0 V, 4095 = ~3.3 V */
     v &= ~READ_CTRL_DIG_FORCE;                                       /* RTC controller, not the digital one */
     v = (v & ~(3u << READ_CTRL_SAMPLE_BIT_SHIFT)) | (3u << READ_CTRL_SAMPLE_BIT_SHIFT);
     arc_reg_write(SENS_READ_CTRL, v);
