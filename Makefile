@@ -40,7 +40,7 @@ KERNEL_SRCS := kernel/init/main.c kernel/init/banner.c kernel/init/selftest.c \
                kernel/security/lock.c kernel/security/admin_proto.c kernel/security/security.c \
                kernel/weather/wx_fx.c kernel/weather/wx_calc.c kernel/weather/wx_hist.c kernel/weather/wx_forecast.c \
                kernel/weather/wx_alert.c kernel/weather/wx_ind.c kernel/weather/wx_cfg.c kernel/weather/wx_engine.c kernel/weather/wx_rec.c \
-               kernel/weather/wx_station.c kernel/weather/wx_rec.c kernel/sensors/simval.c kernel/storage/flog.c kernel/app/zarc_vm.c kernel/app/zarc_loader.c \
+               kernel/weather/wx_station.c kernel/sensors/simval.c kernel/storage/flog.c kernel/app/zarc_vm.c kernel/app/zarc_loader.c \
                $(GEN)/sensors_cfg.c
 SHARED_SRCS := kernel/log/console.c kernel/log/klog.c kernel/panic/panic.c \
                lib/string.c lib/printf.c $(ARCH_SRCS) $(SOC_SRCS) $(BOARD_SRCS)
@@ -175,7 +175,7 @@ test-host:
 	  -fno-sanitize-recover=undefined -Itests/host/shim -Ikernel/include -Ilib/include tests/host/test_wx.c \
 	  kernel/weather/wx_fx.c kernel/weather/wx_calc.c kernel/weather/wx_hist.c kernel/weather/wx_forecast.c \
 	  kernel/weather/wx_alert.c kernel/weather/wx_ind.c kernel/weather/wx_cfg.c kernel/weather/wx_engine.c \
-	  lib/printf.c lib/string.c -o build/host/test_wx
+	  kernel/weather/wx_rec.c lib/printf.c lib/string.c -o build/host/test_wx
 	build/host/test_wx
 	$(HOSTCC) -std=c17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
 	  -fno-sanitize-recover=undefined -Itests/host/shim -Ikernel/include -Ilib/include \
